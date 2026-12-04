@@ -10,8 +10,6 @@
 
       <Folder Include="DTOs\User\" />
 
-      <Folder Include="DTOs\Book\" />
-
     </ItemGroup>
 
 </Project>

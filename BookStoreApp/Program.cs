@@ -10,6 +10,7 @@ using RepositoryLayer.Context;
 using RepositoryLayer.Interfaces;
 using RepositoryLayer.Repositories;
 
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Controllers
@@ -35,6 +36,9 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddScoped<IJwtService, JwtService>();
+
+builder.Services.AddScoped<IBookService, BookService>();
+builder.Services.AddScoped<IBookRepository, BookRepository>();
 
 // JWT configuration
 var jwtKey = builder.Configuration["Jwt:Key"];
