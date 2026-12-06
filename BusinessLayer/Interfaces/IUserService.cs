@@ -17,4 +17,8 @@ public interface IUserService
     Task ChangePasswordAsync(
         Guid userId,
         ChangePasswordRequest request);
+    
+    Task ForgotPasswordAsync(ForgotPasswordRequest request);
+
+    Task ResetPasswordAsync(ResetPasswordRequest request);
 }

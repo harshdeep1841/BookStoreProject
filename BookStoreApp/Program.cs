@@ -1,6 +1,7 @@
 using System.Text;
+using BookStoreApp.Services;
 using BusinessLayer.Interfaces;
-using BusinessLayer.Interfaces.Repositories;
+using RepositoryLayer.Interfaces.Repositories;
 using BusinessLayer.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -39,7 +40,11 @@ builder.Services.AddScoped<IJwtService, JwtService>();
 
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IBookRepository, BookRepository>();
-
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<ICartRepository, CartRepository>();
+builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
 // JWT configuration
 var jwtKey = builder.Configuration["Jwt:Key"];
 

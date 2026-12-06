@@ -14,6 +14,17 @@ public class BookStoreDbContext : DbContext
     public DbSet<User> Users => Set<User>();
 
     public DbSet<Book> Books => Set<Book>();
+    
+    public DbSet<PasswordResetToken> PasswordResetTokens =>
+        Set<PasswordResetToken>();
+    
+    public DbSet<Cart> Carts => Set<Cart>();
+
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+    
+    public DbSet<Payment> Payments => Set<Payment>();
+
+    public DbSet<PaymentItem> PaymentItems => Set<PaymentItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -72,6 +83,138 @@ public class BookStoreDbContext : DbContext
             entity.Property(book => book.Genre)
                 .IsRequired()
                 .HasMaxLength(100);
+        });
+        
+        modelBuilder.Entity<PasswordResetToken>(entity =>
+        {
+            entity.ToTable("PasswordResetTokens");
+
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.TokenHash)
+                .IsRequired()
+                .HasMaxLength(64);
+
+            entity.HasIndex(x => x.TokenHash)
+                .IsUnique();
+
+            entity.Property(x => x.CreatedAt).IsRequired();
+            entity.Property(x => x.ExpiresAt).IsRequired();
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        
+        
+        // Cart configuration
+        modelBuilder.Entity<Cart>(entity =>
+        {
+            entity.ToTable("Carts");
+
+            entity.HasKey(cart => cart.Id);
+
+            entity.HasIndex(cart => cart.UserId)
+                .IsUnique();
+
+            entity.HasOne(cart => cart.User)
+                .WithOne()
+                .HasForeignKey<Cart>(cart => cart.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.Property(cart => cart.CreatedAt).IsRequired();
+            entity.Property(cart => cart.UpdatedAt).IsRequired();
+        });
+
+// CartItem configuration
+        modelBuilder.Entity<CartItem>(entity =>
+        {
+            entity.ToTable("CartItems");
+
+            entity.HasKey(item => item.Id);
+
+            entity.HasIndex(item => new { item.CartId, item.BookId })
+                .IsUnique();
+
+            entity.Property(item => item.UnitPrice)
+                .HasPrecision(10, 2)
+                .IsRequired();
+
+            entity.Property(item => item.Quantity)
+                .IsRequired();
+
+            entity.HasOne(item => item.Cart)
+                .WithMany(cart => cart.Items)
+                .HasForeignKey(item => item.CartId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(item => item.Book)
+                .WithMany()
+                .HasForeignKey(item => item.BookId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+        
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.ToTable("Payments");
+
+            entity.HasKey(payment => payment.Id);
+
+            entity.Property(payment => payment.Amount)
+                .HasPrecision(10, 2)
+                .IsRequired();
+
+            entity.Property(payment => payment.Status)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(payment => payment.PaymentMethod)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(payment => payment.TransactionReference)
+                .HasMaxLength(100);
+
+            entity.Property(payment => payment.CreatedAt)
+                .IsRequired();
+
+            entity.HasIndex(payment => payment.UserId);
+
+            entity.HasIndex(payment => payment.TransactionReference)
+                .IsUnique()
+                .HasFilter("\"TransactionReference\" IS NOT NULL");
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(payment => payment.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasMany(payment => payment.Items)
+                .WithOne(item => item.Payment)
+                .HasForeignKey(item => item.PaymentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PaymentItem>(entity =>
+        {
+            entity.ToTable("PaymentItems");
+
+            entity.HasKey(item => item.Id);
+
+            entity.Property(item => item.BookTitle)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            entity.Property(item => item.UnitPrice)
+                .HasPrecision(10, 2)
+                .IsRequired();
+
+            entity.Property(item => item.Quantity)
+                .IsRequired();
+
+            entity.HasIndex(item => item.PaymentId);
         });
     }
 }

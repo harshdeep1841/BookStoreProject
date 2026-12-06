@@ -1,8 +1,7 @@
-using BusinessLayer.Interfaces.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Models.Entities;
 using RepositoryLayer.Context;
-
+using RepositoryLayer.Interfaces.Repositories;
 namespace RepositoryLayer.Repositories;
 
 public class UserRepository : IUserRepository
@@ -62,6 +61,42 @@ public class UserRepository : IUserRepository
     {
         _context.Users.Remove(user);
 
+        await _context.SaveChangesAsync();
+    }
+    
+    
+    public async Task AddPasswordResetTokenAsync(
+        PasswordResetToken token)
+    {
+        await _context.PasswordResetTokens.AddAsync(token);
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task<PasswordResetToken?> GetPasswordResetTokenAsync(
+        string tokenHash)
+    {
+        return await _context.PasswordResetTokens
+            .FirstOrDefaultAsync(x => x.TokenHash == tokenHash);
+    }
+
+    public async Task InvalidatePasswordResetTokensAsync(Guid userId)
+    {
+        var tokens = await _context.PasswordResetTokens
+            .Where(x => x.UserId == userId && x.UsedAt == null)
+            .ToListAsync();
+
+        foreach (var token in tokens)
+        {
+            token.UsedAt = DateTime.UtcNow;
+        }
+
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task UpdatePasswordResetTokenAsync(
+        PasswordResetToken token)
+    {
+        _context.PasswordResetTokens.Update(token);
         await _context.SaveChangesAsync();
     }
 }

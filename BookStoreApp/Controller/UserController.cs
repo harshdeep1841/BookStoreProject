@@ -138,4 +138,38 @@ public class UserController : ControllerBase
 
         return null;
     }
+    
+    
+    [AllowAnonymous]
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordRequest request)
+    {
+        await _userService.ForgotPasswordAsync(request);
+
+        return Ok(new
+        {
+            message = "If an account exists with that email, a password reset link has been sent."
+        });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordRequest request)
+    {
+        try
+        {
+            await _userService.ResetPasswordAsync(request);
+
+            return Ok(new
+            {
+                message = "Your password has been reset successfully."
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }

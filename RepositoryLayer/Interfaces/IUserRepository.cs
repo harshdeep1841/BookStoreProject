@@ -1,6 +1,6 @@
 using Models.Entities;
 
-namespace BusinessLayer.Interfaces.Repositories;
+namespace RepositoryLayer.Interfaces.Repositories;
 
 public interface IUserRepository
 {
@@ -15,4 +15,14 @@ public interface IUserRepository
     Task UpdateAsync(User user);
 
     Task DeleteAsync(User user);
+    
+    
+    Task AddPasswordResetTokenAsync(PasswordResetToken token);
+
+    Task<PasswordResetToken?> GetPasswordResetTokenAsync(
+        string tokenHash);
+
+    Task InvalidatePasswordResetTokensAsync(Guid userId);
+
+    Task UpdatePasswordResetTokenAsync(PasswordResetToken token);
 }

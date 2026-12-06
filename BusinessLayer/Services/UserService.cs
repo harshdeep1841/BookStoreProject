@@ -1,5 +1,8 @@
+using System.Security.Cryptography;
+using System.Text;
 using BusinessLayer.Interfaces;
-using BusinessLayer.Interfaces.Repositories;
+using RepositoryLayer.Interfaces.Repositories;
+using Microsoft.Extensions.Configuration;
 using Models.DTOs.User;
 using Models.Entities;
 using RepositoryLayer.Interfaces;
@@ -10,13 +13,19 @@ public class UserService : IUserService
 {
     private readonly IUserRepository _userRepository;
     private readonly IJwtService _jwtService;
+    private readonly IEmailSender _emailSender;
+    private readonly IConfiguration _configuration;
 
     public UserService(
         IUserRepository userRepository,
-        IJwtService jwtService)
+        IJwtService jwtService,
+        IEmailSender emailSender,
+        IConfiguration configuration)
     {
         _userRepository = userRepository;
         _jwtService = jwtService;
+        _emailSender = emailSender;
+        _configuration = configuration;
     }
 
     public async Task<AuthResponse> RegisterAsync(
@@ -145,4 +154,93 @@ public class UserService : IUserService
             CreatedAt = user.CreatedAt
         };
     }
+    
+    
+
+public async Task ForgotPasswordAsync(ForgotPasswordRequest request)
+{
+    var user = await _userRepository.GetByEmailAsync(request.Email);
+
+    // Do not reveal whether an email address exists.
+    if (user == null)
+        return;
+
+    // Invalidate earlier outstanding reset tokens.
+    await _userRepository.InvalidatePasswordResetTokensAsync(user.Id);
+
+    // Generate a cryptographically secure random token.
+    var randomBytes = RandomNumberGenerator.GetBytes(32);
+
+    var rawToken = Convert.ToBase64String(randomBytes)
+        .Replace("+", "-")
+        .Replace("/", "_")
+        .Replace("=", "");
+
+    // Store only the SHA-256 hash in the database.
+    var tokenHash = Convert.ToHexString(
+        SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
+
+    var resetToken = new PasswordResetToken
+    {
+        UserId = user.Id,
+        TokenHash = tokenHash,
+        CreatedAt = DateTime.UtcNow,
+        ExpiresAt = DateTime.UtcNow.AddMinutes(15)
+    };
+
+    await _userRepository.AddPasswordResetTokenAsync(resetToken);
+
+    // Send the raw token through email.
+    // Copy this token from your email into Swagger.
+    await _emailSender.SendPasswordResetEmailAsync(
+        user.Email,
+        rawToken
+    );
+}
+
+public async Task ResetPasswordAsync(ResetPasswordRequest request)
+{
+    // Hash the supplied token to find its database record.
+    var tokenHash = Convert.ToHexString(
+        SHA256.HashData(
+            Encoding.UTF8.GetBytes(request.Token)));
+
+    var resetToken =
+        await _userRepository.GetPasswordResetTokenAsync(tokenHash);
+
+    // Validate token existence, usage and expiry.
+    if (resetToken == null ||
+        resetToken.UsedAt != null ||
+        resetToken.ExpiresAt <= DateTime.UtcNow)
+    {
+        throw new InvalidOperationException(
+            "The reset token is invalid or has expired.");
+    }
+
+    var user = await _userRepository.GetByIdAsync(resetToken.UserId);
+
+    if (user == null)
+    {
+        throw new InvalidOperationException(
+            "The reset token is invalid or has expired.");
+    }
+
+    // Hash the new password using the same scheme as registration.
+    user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+        request.NewPassword);
+
+    user.UpdatedAt = DateTime.UtcNow;
+
+    await _userRepository.UpdateAsync(user);
+
+    // Make this token single-use.
+    resetToken.UsedAt = DateTime.UtcNow;
+
+    await _userRepository.UpdatePasswordResetTokenAsync(resetToken);
+
+    // Invalidate any other outstanding reset tokens.
+    await _userRepository.InvalidatePasswordResetTokensAsync(user.Id);
+}
+
+
 }
