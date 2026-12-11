@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using BookStoreApp.Services;
 using BusinessLayer.Interfaces;
@@ -7,6 +8,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Models.Constants;
+using Models.Entities;
 using RepositoryLayer.Context;
 using RepositoryLayer.Interfaces;
 using RepositoryLayer.Repositories;
@@ -72,10 +75,12 @@ builder.Services
 
                 IssuerSigningKey = new SymmetricSecurityKey(
                     Encoding.UTF8.GetBytes(jwtKey)),
-
+                RoleClaimType = ClaimTypes.Role,
                 ClockSkew = TimeSpan.FromSeconds(30)
             };
     });
+
+
 
 builder.Services.AddEndpointsApiExplorer();
 
@@ -129,6 +134,40 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider
+        .GetRequiredService<BookStoreDbContext>();
+
+    const string adminEmail = "admin@bookstore.com";
+    const string adminPassword = "Admin@123456";
+
+    var adminExists = await context.Users
+        .AnyAsync(u => u.Email == adminEmail);
+
+    if (!adminExists)
+    {
+        var admin = new User
+        {
+            Id = Guid.NewGuid(),
+            FullName = "BookStore Admin",
+            Email = adminEmail,
+            MobileNumber = "9999999999",
+
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+                adminPassword),
+
+            RoleId = RoleIds.Admin,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        context.Users.Add(admin);
+
+        await context.SaveChangesAsync();
+    }
+}
+
 
 app.UseHttpsRedirection();
 

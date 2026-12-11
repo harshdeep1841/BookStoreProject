@@ -3,6 +3,7 @@ using System.Text;
 using BusinessLayer.Interfaces;
 using RepositoryLayer.Interfaces.Repositories;
 using Microsoft.Extensions.Configuration;
+using Models.Constants;
 using Models.DTOs.User;
 using Models.Entities;
 using RepositoryLayer.Interfaces;
@@ -49,7 +50,8 @@ public class UserService : IUserService
             MobileNumber = request.MobileNumber.Trim(),
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(
                 request.Password),
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            RoleId = RoleIds.User
         };
 
         await _userRepository.AddAsync(user);
@@ -137,7 +139,7 @@ public class UserService : IUserService
             Token = _jwtService.GenerateToken(
                 user.Id,
                 user.FullName,
-                user.Email),
+                user.Email, user.Role.Name),
 
             User = MapToResponse(user)
         };

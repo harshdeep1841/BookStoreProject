@@ -20,12 +20,12 @@ public class UserRepository : IUserRepository
             .FirstOrDefaultAsync(user => user.Id == id);
     }
 
-    // Find user using email
     public async Task<User?> GetByEmailAsync(string email)
     {
         email = email.Trim().ToLowerInvariant();
 
         return await _context.Users
+            .Include(user => user.Role)
             .FirstOrDefaultAsync(user => user.Email == email);
     }
 

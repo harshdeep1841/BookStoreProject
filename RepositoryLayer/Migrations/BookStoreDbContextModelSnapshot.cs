@@ -270,6 +270,39 @@ namespace RepositoryLayer.Migrations
                     b.ToTable("PaymentItems", (string)null);
                 });
 
+            modelBuilder.Entity("Models.Entities.Role", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "User"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Admin"
+                        });
+                });
+
             modelBuilder.Entity("Models.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -298,6 +331,9 @@ namespace RepositoryLayer.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("RoleId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -305,6 +341,8 @@ namespace RepositoryLayer.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("RoleId");
 
                     b.ToTable("Users");
                 });
@@ -368,6 +406,17 @@ namespace RepositoryLayer.Migrations
                     b.Navigation("Payment");
                 });
 
+            modelBuilder.Entity("Models.Entities.User", b =>
+                {
+                    b.HasOne("Models.Entities.Role", "Role")
+                        .WithMany("Users")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("Models.Entities.Cart", b =>
                 {
                     b.Navigation("Items");
@@ -376,6 +425,11 @@ namespace RepositoryLayer.Migrations
             modelBuilder.Entity("Models.Entities.Payment", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Models.Entities.Role", b =>
+                {
+                    b.Navigation("Users");
                 });
 #pragma warning restore 612, 618
         }

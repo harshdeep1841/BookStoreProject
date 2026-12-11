@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Models.DTOs.Payment;
 
 namespace BookStoreApp.Controllers;
-
+[Authorize(Roles = "User")]
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]

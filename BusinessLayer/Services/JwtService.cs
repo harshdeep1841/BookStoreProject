@@ -16,16 +16,23 @@ public class JwtService : IJwtService
         _configuration = configuration;
     }
 
-    public string GenerateToken(Guid userId, string fullName, string email)
+    public string GenerateToken(
+        Guid userId,
+        string fullName,
+        string email,
+        string role)
     {
         var jwtKey = _configuration["Jwt:Key"]
-                     ?? throw new InvalidOperationException("JWT key is missing.");
+                     ?? throw new InvalidOperationException(
+                         "JWT key is missing.");
 
         var issuer = _configuration["Jwt:Issuer"]
-                     ?? throw new InvalidOperationException("JWT issuer is missing.");
+                     ?? throw new InvalidOperationException(
+                         "JWT issuer is missing.");
 
         var audience = _configuration["Jwt:Audience"]
-                       ?? throw new InvalidOperationException("JWT audience is missing.");
+                       ?? throw new InvalidOperationException(
+                           "JWT audience is missing.");
 
         var key = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(jwtKey));
@@ -38,7 +45,9 @@ public class JwtService : IJwtService
         {
             new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
             new Claim(ClaimTypes.Name, fullName),
-            new Claim(ClaimTypes.Email, email)
+            new Claim(ClaimTypes.Email, email),
+
+            new Claim(ClaimTypes.Role, role)
         };
 
         var token = new JwtSecurityToken(
@@ -49,6 +58,7 @@ public class JwtService : IJwtService
             signingCredentials: credentials
         );
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
+        return new JwtSecurityTokenHandler()
+            .WriteToken(token);
     }
 }

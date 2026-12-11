@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Models.DTOs.User;
 
 namespace BookStoreApp.Controllers;
-
+[Authorize(Roles = "User")]
 [ApiController]
 [Route("api/[controller]")]
 public class UserController : ControllerBase

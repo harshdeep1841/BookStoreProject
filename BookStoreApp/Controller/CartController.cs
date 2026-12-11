@@ -7,6 +7,7 @@ using Models.DTOs.Cart;
 
 namespace BookStoreApp.Controllers;
 
+[Authorize(Roles = "User")]
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]

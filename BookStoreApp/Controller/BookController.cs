@@ -3,6 +3,7 @@ using BusinessLayer.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Models.DTOs.Book;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 
 namespace BookStore.Controller;
 
@@ -18,6 +19,7 @@ public class BookController : ControllerBase
     }
 
     // GET: api/books
+    [Authorize(Roles = "User,Admin")]
     [HttpGet]
     public async Task<IActionResult> GetBooks(
         [FromQuery] string? search,
@@ -80,6 +82,7 @@ public class BookController : ControllerBase
     }
 
     // POST: api/Book
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> CreateBook(
         [FromBody] CreateBookRequest request)
@@ -102,6 +105,7 @@ public class BookController : ControllerBase
     }
 
     // PUT: api/Book/5
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateBook(
         int id,
@@ -126,6 +130,7 @@ public class BookController : ControllerBase
     }
 
     // DELETE: api/Book/5
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteBook(int id)
     {
